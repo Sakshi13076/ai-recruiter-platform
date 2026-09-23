@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment Variables
+.env
+.env.local
+.env.production
+
+# Build Outputs
+dist/
+build/
+
+# Uploaded user files
+backend/uploads/
+
+# IDE & System
+.DS_Store
+.vscode/
+.idea/
+*.log
+npm-debug.log*
