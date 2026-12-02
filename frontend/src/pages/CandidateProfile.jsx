@@ -80,7 +80,13 @@ export default function CandidateProfile() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setResumeUrl(response.resumeUrl);
-      setMessage('Resume uploaded successfully!');
+      if (response.candidate) {
+        setSkills(response.candidate.skills || []);
+        if (response.candidate.profile?.summary) {
+          setSummary(response.candidate.profile.summary);
+        }
+      }
+      setMessage('Resume uploaded and parsed successfully!');
     } catch (err) {
       setError(err.message || 'Failed to upload resume file');
     } finally {
@@ -91,8 +97,14 @@ export default function CandidateProfile() {
   const handleAddSkill = (e) => {
     e.preventDefault();
     if (!newSkill.trim()) return;
-    if (!skills.includes(newSkill.trim())) {
-      setSkills([...skills, newSkill.trim()]);
+    const incoming = newSkill
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const existingLower = new Set(skills.map((s) => s.toLowerCase()));
+    const toAdd = incoming.filter((s) => !existingLower.has(s.toLowerCase()));
+    if (toAdd.length > 0) {
+      setSkills([...skills, ...toAdd]);
     }
     setNewSkill('');
   };

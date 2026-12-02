@@ -1,7 +1,12 @@
 const Application = require('../models/Application');
 const Job = require('../models/Job');
 const Candidate = require('../models/Candidate');
-const { matchCandidateToJob } = require('../services/aiService');
+const {
+  CURRENT_ENGINE_VERSION,
+  needsReevaluation,
+  computeMatchForCandidateAndJob,
+  evaluateAndSaveApplication,
+} = require('../services/matchingService');
 
 // @desc    Submit Job Application (Candidate)
 // @route   POST /api/applications
@@ -31,37 +36,46 @@ const applyToJob = async (req, res, next) => {
       throw new Error('You have already applied for this position');
     }
 
-    // Fetch Candidate Profile to compute AI Match Score
     const candidateProfile = await Candidate.findOne({ userId: req.user._id });
-    const candidateSkills = candidateProfile?.skills || [];
-    
-    // Estimate experience in years from experience list
-    const candidateExpYears = (candidateProfile?.experience || []).length * 1.5;
+    const aiMatchResult = await computeMatchForCandidateAndJob(candidateProfile, job, req.user._id);
 
-    // Call AI Service for Match Engine
-    const aiMatchResult = await matchCandidateToJob(
-      candidateSkills,
-      job.requiredSkills || [],
-      candidateExpYears,
-      job.experienceYears || 0,
-      candidateProfile?.profile?.summary || ''
-    );
+    const matchScore = typeof aiMatchResult.matchScore === 'number' ? aiMatchResult.matchScore : 0;
 
     const application = await Application.create({
       jobId,
       candidateId: req.user._id,
       status: 'applied',
-      matchScore: aiMatchResult.score || 70,
+      matchScore,
       matchBreakdown: {
-        matchedSkills: aiMatchResult.matched_skills || [],
-        missingSkills: aiMatchResult.missing_skills || [],
-        skillMatchPercentage: aiMatchResult.skill_match_percentage || 0,
-        summary: aiMatchResult.summary || 'Application submitted',
+        matchedSkills: aiMatchResult.matchedSkills || [],
+        missingSkills: aiMatchResult.missingSkills || [],
+        skillMatchPercentage: aiMatchResult.skillsScore ?? 0,
+        semanticScore: aiMatchResult.semanticScore ?? 0,
+        skillsScore: aiMatchResult.skillsScore ?? 0,
+        experienceScore: aiMatchResult.experienceScore ?? 0,
+        educationScore: aiMatchResult.educationScore ?? 0,
+        projectScore: aiMatchResult.projectScore ?? 0,
+        matchingReasons: aiMatchResult.matchingReasons || [],
+        recommendations: aiMatchResult.recommendations || [],
+        summary: aiMatchResult.summary || `Match score: ${matchScore}%`,
+        engineVersion: CURRENT_ENGINE_VERSION,
       },
     });
 
     res.status(201).json({
       success: true,
+      candidateId: req.user._id.toString(),
+      jobId: job._id.toString(),
+      matchScore,
+      semanticScore: aiMatchResult.semanticScore ?? 0,
+      skillsScore: aiMatchResult.skillsScore ?? 0,
+      experienceScore: aiMatchResult.experienceScore ?? 0,
+      educationScore: aiMatchResult.educationScore ?? 0,
+      projectScore: aiMatchResult.projectScore ?? 0,
+      matchedSkills: aiMatchResult.matchedSkills || [],
+      missingSkills: aiMatchResult.missingSkills || [],
+      matchingReasons: aiMatchResult.matchingReasons || [],
+      recommendations: aiMatchResult.recommendations || [],
       application,
     });
   } catch (error) {
@@ -74,9 +88,25 @@ const applyToJob = async (req, res, next) => {
 // @access  Private (Candidate)
 const getCandidateApplications = async (req, res, next) => {
   try {
-    const applications = await Application.find({ candidateId: req.user._id })
+    const rawApplications = await Application.find({ candidateId: req.user._id })
       .populate('jobId')
       .sort({ createdAt: -1 });
+
+    const candidateProfile = await Candidate.findOne({ userId: req.user._id });
+
+    const applications = await Promise.all(
+      rawApplications.map(async (app) => {
+        const job = app.jobId;
+        if (job && needsReevaluation(app, candidateProfile, job)) {
+          try {
+            await evaluateAndSaveApplication(app, candidateProfile, job);
+          } catch (err) {
+            console.warn('[Get Candidate Applications] Dynamic re-evaluation failed:', err.message);
+          }
+        }
+        return app;
+      })
+    );
 
     res.status(200).json({
       success: true,
@@ -104,15 +134,29 @@ const getJobApplicants = async (req, res, next) => {
       .populate('candidateId', 'name email phone role')
       .sort({ matchScore: -1, createdAt: -1 });
 
-    // Attach candidate profile details (skills, resumeUrl)
+    // Attach candidate profile details & re-evaluate stale/legacy applications
     const enrichedApplications = await Promise.all(
       applications.map(async (app) => {
-        const candidateProfile = await Candidate.findOne({ userId: app.candidateId._id });
+        const candidateProfile = app.candidateId
+          ? await Candidate.findOne({ userId: app.candidateId._id })
+          : null;
+
+        if (needsReevaluation(app, candidateProfile, job)) {
+          try {
+            await evaluateAndSaveApplication(app, candidateProfile, job);
+          } catch (err) {
+            console.warn('[Get Job Applicants] Dynamic re-evaluation failed:', err.message);
+          }
+        }
+
         const appObj = app.toObject();
         appObj.candidateProfile = candidateProfile;
         return appObj;
       })
     );
+
+    // Ensure leaderboard is sorted by freshly computed matchScore descending
+    enrichedApplications.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
 
     res.status(200).json({
       success: true,

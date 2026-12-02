@@ -25,7 +25,15 @@ const applicationSchema = new mongoose.Schema(
       matchedSkills: [{ type: String }],
       missingSkills: [{ type: String }],
       skillMatchPercentage: { type: Number, default: 0 },
+      semanticScore: { type: Number, default: 0 },
+      skillsScore: { type: Number, default: 0 },
+      experienceScore: { type: Number, default: 0 },
+      educationScore: { type: Number, default: 0 },
+      projectScore: { type: Number, default: 0 },
+      matchingReasons: [{ type: String }],
+      recommendations: [{ type: String }],
       summary: { type: String, default: '' },
+      engineVersion: { type: Number, default: 2 },
     },
     callLogs: [
       {

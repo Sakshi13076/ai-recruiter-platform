@@ -1,5 +1,6 @@
 const Job = require('../models/Job');
 const Recruiter = require('../models/Recruiter');
+const { recalculateApplicationsForJob } = require('../services/matchingService');
 
 // @desc    Create new Job posting
 // @route   POST /api/jobs
@@ -99,7 +100,19 @@ const updateJob = async (req, res, next) => {
       throw new Error('Not authorized to modify this job posting');
     }
 
-    job = await Job.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const updates = { ...req.body };
+    if (updates.requiredSkills !== undefined && !Array.isArray(updates.requiredSkills)) {
+      updates.requiredSkills = String(updates.requiredSkills || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    job = await Job.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+
+    await recalculateApplicationsForJob(job._id).catch((err) => {
+      console.warn('[Update Job] Application recalculation warning:', err.message);
+    });
 
     res.status(200).json({
       success: true,

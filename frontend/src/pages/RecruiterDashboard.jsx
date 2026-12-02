@@ -262,7 +262,7 @@ export default function RecruiterDashboard() {
                 const candidateName = app.candidateId?.name || 'Applicant';
                 const candidateEmail = app.candidateId?.email || '';
                 const candidatePhone = app.candidateId?.phone || '';
-                const matchScore = app.matchScore || 75;
+                const matchScore = app.matchScore ?? 0;
                 const matchBreakdown = app.matchBreakdown || {};
                 const candidateProfile = app.candidateProfile || {};
 
@@ -295,6 +295,30 @@ export default function RecruiterDashboard() {
                           <div className="text-2xl font-black text-emerald-400">{matchScore}%</div>
                           <div className="text-[10px] text-slate-500 font-medium">AI Match Score</div>
                         </div>
+                      </div>
+                    </div>
+
+                    {/* 5-Dimension Match Score Breakdown Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px] bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                      <div className="bg-slate-900 p-2 rounded border border-slate-800/80 text-center">
+                        <span className="text-slate-400 block font-medium">Skills (40%)</span>
+                        <span className="text-emerald-400 font-bold text-xs">{matchBreakdown.skillsScore ?? matchBreakdown.skillMatchPercentage ?? 0}%</span>
+                      </div>
+                      <div className="bg-slate-900 p-2 rounded border border-slate-800/80 text-center">
+                        <span className="text-slate-400 block font-medium">Exp (20%)</span>
+                        <span className="text-indigo-400 font-bold text-xs">{matchBreakdown.experienceScore ?? 0}%</span>
+                      </div>
+                      <div className="bg-slate-900 p-2 rounded border border-slate-800/80 text-center">
+                        <span className="text-slate-400 block font-medium">Edu (10%)</span>
+                        <span className="text-purple-400 font-bold text-xs">{matchBreakdown.educationScore ?? 0}%</span>
+                      </div>
+                      <div className="bg-slate-900 p-2 rounded border border-slate-800/80 text-center">
+                        <span className="text-slate-400 block font-medium">Projects (15%)</span>
+                        <span className="text-amber-400 font-bold text-xs">{matchBreakdown.projectScore ?? 0}%</span>
+                      </div>
+                      <div className="bg-slate-900 p-2 rounded border border-slate-800/80 text-center col-span-2 sm:col-span-1">
+                        <span className="text-slate-400 block font-medium">Semantic (15%)</span>
+                        <span className="text-cyan-400 font-bold text-xs">{matchBreakdown.semanticScore ?? 0}%</span>
                       </div>
                     </div>
 
@@ -335,11 +359,21 @@ export default function RecruiterDashboard() {
                       </div>
                     </div>
 
-                    {/* Summary recommendation */}
-                    {matchBreakdown.summary && (
-                      <p className="text-xs text-slate-400 italic border-l-2 border-purple-500/50 pl-3 py-0.5">
-                        "{matchBreakdown.summary}"
-                      </p>
+                    {/* AI Matching Reasons & Recommendations */}
+                    {(matchBreakdown.matchingReasons?.length > 0 || matchBreakdown.recommendations?.length > 0) && (
+                      <div className="bg-purple-950/20 p-3 rounded-xl border border-purple-500/20 text-xs space-y-1">
+                        <span className="text-purple-400 font-bold text-[11px] flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5" /> AI Matching Rationales & Recommendations:
+                        </span>
+                        <ul className="list-disc list-inside text-slate-300 text-[11px] space-y-0.5 pl-1">
+                          {matchBreakdown.matchingReasons?.map((reason, i) => (
+                            <li key={i}>{reason}</li>
+                          ))}
+                          {matchBreakdown.recommendations?.map((rec, i) => (
+                            <li key={`rec-${i}`} className="text-amber-300">{rec}</li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
 
                     {/* Actions: Voice Call, Schedule Interview, Update Status */}

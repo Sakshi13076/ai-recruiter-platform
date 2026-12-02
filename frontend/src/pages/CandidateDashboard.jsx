@@ -267,27 +267,80 @@ export default function CandidateDashboard() {
                       </div>
                     </div>
 
-                    {/* Skill Breakdown */}
-                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-2">
-                      <div className="flex justify-between items-center text-[11px]">
+                    {/* 5-Dimension Match Score Breakdown */}
+                    <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs space-y-3">
+                      <div className="flex justify-between items-center text-[11px] pb-2 border-b border-slate-800/80">
                         <span className="text-slate-400">Application Status:</span>
                         <span className="font-bold text-indigo-400 capitalize bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                           {app.status.replace('_', ' ')}
                         </span>
                       </div>
 
-                      {breakdown.matchedSkills && breakdown.matchedSkills.length > 0 && (
-                        <div>
-                          <span className="text-emerald-400 font-semibold text-[11px] block mb-1">
-                            ✓ Your Matched Skills:
-                          </span>
-                          <div className="flex flex-wrap gap-1">
-                            {breakdown.matchedSkills.map((s, idx) => (
-                              <span key={idx} className="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded text-[10px]">
-                                {s}
-                              </span>
-                            ))}
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]">
+                        <div className="bg-slate-900 p-2 rounded border border-slate-800 text-center">
+                          <span className="text-slate-400 block font-medium">Skills (40%)</span>
+                          <span className="text-emerald-400 font-bold text-xs">{breakdown.skillsScore ?? breakdown.skillMatchPercentage ?? 0}%</span>
+                        </div>
+                        <div className="bg-slate-900 p-2 rounded border border-slate-800 text-center">
+                          <span className="text-slate-400 block font-medium">Exp (20%)</span>
+                          <span className="text-indigo-400 font-bold text-xs">{breakdown.experienceScore ?? 0}%</span>
+                        </div>
+                        <div className="bg-slate-900 p-2 rounded border border-slate-800 text-center">
+                          <span className="text-slate-400 block font-medium">Edu (10%)</span>
+                          <span className="text-purple-400 font-bold text-xs">{breakdown.educationScore ?? 0}%</span>
+                        </div>
+                        <div className="bg-slate-900 p-2 rounded border border-slate-800 text-center">
+                          <span className="text-slate-400 block font-medium">Projects (15%)</span>
+                          <span className="text-amber-400 font-bold text-xs">{breakdown.projectScore ?? 0}%</span>
+                        </div>
+                        <div className="bg-slate-900 p-2 rounded border border-slate-800 text-center col-span-2 sm:col-span-1">
+                          <span className="text-slate-400 block font-medium">Semantic (15%)</span>
+                          <span className="text-cyan-400 font-bold text-xs">{breakdown.semanticScore ?? 0}%</span>
+                        </div>
+                      </div>
+
+                      {/* Matched & Missing Skills */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 text-[11px]">
+                        {breakdown.matchedSkills && breakdown.matchedSkills.length > 0 && (
+                          <div>
+                            <span className="text-emerald-400 font-semibold block mb-1">
+                              ✓ Matched Skills:
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {breakdown.matchedSkills.map((s, idx) => (
+                                <span key={idx} className="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded text-[10px]">
+                                  {s}
+                                </span>
+                              ))}
+                            </div>
                           </div>
+                        )}
+
+                        {breakdown.missingSkills && breakdown.missingSkills.length > 0 && (
+                          <div>
+                            <span className="text-amber-400 font-semibold block mb-1">
+                              ⚠ Skill Gaps to Improve:
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {breakdown.missingSkills.map((s, idx) => (
+                                <span key={idx} className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded text-[10px]">
+                                  {s}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Reasons & Recommendations */}
+                      {breakdown.matchingReasons && breakdown.matchingReasons.length > 0 && (
+                        <div className="pt-1 text-[10px] text-slate-400 border-t border-slate-800/80">
+                          <span className="text-indigo-400 font-semibold block mb-0.5">Matching Insights:</span>
+                          <ul className="list-disc list-inside space-y-0.5">
+                            {breakdown.matchingReasons.map((reason, i) => (
+                              <li key={i}>{reason}</li>
+                            ))}
+                          </ul>
                         </div>
                       )}
                     </div>
